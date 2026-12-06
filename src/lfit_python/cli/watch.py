@@ -2,7 +2,7 @@
 
 Needs the optional extras: pip install "lfit_python[watch]"
 
-Usage: lfit-watch [mcmc_input.dat]
+Usage: lfit-watch [--verbose] [mcmc_input.dat]
 """
 
 import argparse
@@ -23,6 +23,9 @@ def main(argv=None):
         help="the mcmcfit input file (default: mcmc_input.dat)",
     )
     parser.add_argument("--port", type=int, help="port for the bokeh server")
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="log what the app is doing"
+    )
     args = parser.parse_args(argv)
 
     if find_spec("bokeh") is None:
@@ -32,6 +35,8 @@ def main(argv=None):
     if args.port is not None:
         cmd += ["--port", str(args.port)]
     cmd += ["--args", args.input]
+    if args.verbose:
+        cmd.append("--verbose")
     sys.exit(subprocess.call(cmd))
 
 
