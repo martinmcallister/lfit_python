@@ -44,7 +44,8 @@ def read_pocoMC_chain(chain_fname):
         colKeys = [n.decode() for n in f["var_names"]]
         samples = np.array(f["samples"])
         weights = np.array(f["weights"])
-        ln_prob = np.array(f["logp"])
+        # logp is the log prior; the posterior also needs the log likelihood
+        ln_prob = np.array(f["logp"]) + np.array(f["logl"])
 
     # weight samples
     idx_resampled = np.random.choice(
@@ -67,6 +68,11 @@ def write_pocoMC_chain(chain_fname, model, sampler):
         f.create_dataset("logp", data=logp)
         f.create_dataset("logl", data=logl)
         f.create_dataset("var_names", data=np.array(names, dtype="S"))
+        logz, logz_err = sampler.evidence()
+        if logz is not None:
+            f.attrs["logz"] = logz
+        if logz_err is not None:
+            f.attrs["logz_err"] = logz_err
 
 
 def read_emcee_chain(chain_fname):

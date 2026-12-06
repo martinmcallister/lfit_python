@@ -174,6 +174,7 @@ def run_emcee(
     chain_fname="chain_prod.h5",
     log_prob_fn=ln_prob,
     log_prior_fn=ln_prior,
+    log_prob_args=None,
 ):
     """Run burn-in and production phases of an emcee fit to ``model``.
 
@@ -182,7 +183,8 @@ def run_emcee(
     Inputs:
     -------
       model: Node
-        The model; passed as the only extra argument to ``log_prob_fn``.
+        The model; passed as the only extra argument to ``log_prob_fn``
+        unless ``log_prob_args`` is given, and to ``log_prior_fn``.
         Its ``dynasty_par_names`` name the parameters in ``p_0``.
       p_0: array
         Starting parameter vector.
@@ -201,6 +203,13 @@ def run_emcee(
         Use differential evolution moves instead of the default stretch move.
       extend: bool
         Skip burn-in and continue the chain already in ``chain_fname``.
+      log_prob_fn, log_prior_fn: callable
+        The log probability sampled, and the log prior used to check the
+        starting walkers, called as ``log_prior_fn(p, model)``.
+      log_prob_args: tuple, optional
+        The extra arguments for ``log_prob_fn`` (default: ``(model,)``). Use
+        ``()`` with ``likelihood.worker_ln_prob`` and a pool from
+        ``likelihood.model_pool``, so the model is not sent with every task.
 
     Returns:
     --------
@@ -230,7 +239,7 @@ def run_emcee(
         nwalkers,
         npars,
         log_prob_fn,
-        args=(model,),
+        args=(model,) if log_prob_args is None else log_prob_args,
         pool=pool,
         backend=backend,
         moves=moves,

@@ -5,7 +5,6 @@ Run the MCMC fit. Requires the input file, and the data files defined in it:
 """
 
 import argparse
-import multiprocessing as mp
 import os
 import sys
 from pprint import pprint
@@ -16,7 +15,7 @@ import h5py
 import numpy as np
 
 from ..cv_model import construct_model
-from ..likelihood import ln_like, ln_prior, ln_prob
+from ..likelihood import ln_like, ln_prior, ln_prob, model_pool, worker_ln_prob
 from ..plotting import nxdraw, plot_model
 from ..sampling import run_emcee
 from ..summary import fit_summary
@@ -139,8 +138,9 @@ def main(argv=None):
     # p_0 is the initial position vector of the MCMC walker
     p_0 = model.dynasty_par_vals
 
-    # Run MCMC
-    with mp.get_context("spawn").Pool(nthreads) as pool:
+    # Run MCMC. Each process keeps its own copy of the model, so only walker
+    # positions are sent to the workers: see the notes in likelihood.py
+    with model_pool(nthreads, model) as pool:
         run_emcee(
             model,
             p_0,
@@ -157,6 +157,8 @@ def main(argv=None):
             alt_moves=args.alt_moves,
             extend=args.extend,
             chain_fname=CHAIN_FNAME,
+            log_prob_fn=worker_ln_prob,
+            log_prob_args=(),
         )
         # add parnames to chain file
         with h5py.File(CHAIN_FNAME, "r+") as f:

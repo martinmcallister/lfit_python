@@ -140,6 +140,12 @@ Actually using the software is fairly easy. In essence,
 
 In reality, this is often iterative, and the result of one chain leads into the start position of another, until convergence is reached. Then, the resulting converged chain is fed into `lfit-wdparams` and `lfit-physparams` for conversion into physical parameters.
 
+### Sampling with pocoMC instead
+
+`lfit-pocomc mcmc_input.dat` samples the posterior with [pocoMC](https://pocomc.readthedocs.io) (preconditioned Monte Carlo) instead of `emcee` (needs `pip install -e ".[pocomc]"`). It starts from the priors rather than from the starting values in the input file, and also estimates the Bayesian evidence. The posterior samples are written to `chain_pocomc.h5`, which `lfit-summary`, `lfit-update-input` and `lfit-wdparams` read like an `emcee` chain (`lfit-physparams` can't read it yet). The usual summary is made at the end, along with `Final_figs/pocomc_run.pdf`, which shows how the run progressed.
+
+The sampler's state is saved to `pocomc_states/` every two iterations (`--save-every`). If a run is interrupted, `lfit-pocomc mcmc_input.dat --resume` continues it from the latest state; resuming a finished run with a larger `--n-total` collects more samples. `-n/--nproc` sets the number of processes (default: `nthread` from the input file); keep `--n-active` a multiple of it. See `lfit-pocomc --help` for the other sampler settings.
+
 Other tools:
 
 - `lfit-watch [mcmc_input.dat]` opens a bokeh app to inspect the model and adjust starting parameters (needs `pip install -e ".[watch]"`).
@@ -166,7 +172,7 @@ src/lfit_python/
   model.py            generic Node/Param tree
   cv_model.py         CV eclipse nodes, Lightcurve, construct_model
   likelihood.py       ln_prior, ln_like, ln_prob for samplers
-  priors.py           joint prior for pocoMC
+  priors.py           joint prior for pocoMC (used by lfit-pocomc)
   sampling.py         walker initialisation, run_emcee
   chains.py           reading/writing emcee, pocoMC and text chains
   plotting.py         lightcurve, model tree and corner plots

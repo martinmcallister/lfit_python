@@ -323,6 +323,34 @@ def thumbPlot(chain, labels, **kwargs):
     return fig
 
 
+def plot_pocomc_run(results, fname):
+    """Plot how a pocoMC run progressed, one diagnostic per panel against
+    iteration, and save the figure to fname.
+
+    results is the sampler's ``results`` dict.
+    """
+    panels = [
+        ("beta", r"$\beta$"),
+        ("logz", r"$\ln Z$"),
+        ("ess", "ESS"),
+        ("accept", "acceptance"),
+        ("steps", "MCMC steps"),
+        ("calls", "likelihood calls"),
+    ]
+    panels = [(key, label) for key, label in panels if key in results]
+    fig, axes = plt.subplots(
+        len(panels), 1, sharex=True, figsize=(6, 1.6 * len(panels)), squeeze=False
+    )
+    for ax, (key, label) in zip(axes[:, 0], panels):
+        values = np.ravel(results[key])
+        ax.plot(np.arange(len(values)), values, color="k")
+        ax.set_ylabel(label)
+    axes[-1, 0].set_xlabel("iteration")
+    fig.tight_layout()
+    fig.savefig(fname)
+    plt.close(fig)
+
+
 def plotchains(chain, npar, alpha=0.2):
     nwalkers, nsteps, npars = chain.shape
     fig = plt.figure()

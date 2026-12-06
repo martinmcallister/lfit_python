@@ -12,6 +12,7 @@ from lfit_python import DATA_DIR
 
 CLI_MODULES = [
     "mcmcfit",
+    "pocomc_fit",
     "summary",
     "update_input",
     "wdparams",

@@ -29,11 +29,13 @@ dependencies = [
 
 [project.optional-dependencies]
 watch = ["bokeh>=3"]
+pocomc = ["pocomc>=1.2"]
 reddening = ["astroquery", "dustmaps", "sigfig"]
 dev = ["pytest"]
 
 [project.scripts]
 lfit-mcmcfit = "lfit_python.cli.mcmcfit:main"
+lfit-pocomc = "lfit_python.cli.pocomc_fit:main"
 lfit-summary = "lfit_python.cli.summary:main"
 lfit-update-input = "lfit_python.cli.update_input:main"
 lfit-wdparams = "lfit_python.cli.wdparams:main"

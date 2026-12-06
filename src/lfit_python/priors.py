@@ -24,15 +24,14 @@ class CustomPrior:
         that is too large for the mass ratio.
         """
 
-        # draw samples with replacement until valid
+        # redraw each sample until it is valid
         samples = []
-        for i in range(size):
-            ok = False
+        for _ in range(size):
             sample = self._propose_sample()
-            while not ok:
-                self.model.dynasty_par_vals = sample
-                ok = self.model.check_validity()
+            self.model.dynasty_par_vals = sample
+            while not self.model.check_validity():
                 sample = self._propose_sample()
+                self.model.dynasty_par_vals = sample
             samples.append(sample)
         return np.array(samples)
 
