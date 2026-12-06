@@ -21,6 +21,7 @@ dependencies = [
     "networkx",
     "numpy",
     "pandas",
+    "pocomc>=1.2",
     "roche",
     "scipy",
     "seaborn",
@@ -29,7 +30,6 @@ dependencies = [
 
 [project.optional-dependencies]
 watch = ["bokeh>=3"]
-pocomc = ["pocomc>=1.2"]
 reddening = ["astroquery", "dustmaps", "sigfig"]
 dev = ["pytest"]
 
