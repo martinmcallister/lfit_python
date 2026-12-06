@@ -42,11 +42,17 @@ useGP = 1
 
 
 # eclipse independent parameters, is parameter to be fit (1) or not (0)?
-   wnoise-fract =      1.0000     gaussPos       1.0000       0.5000            1
-ln_ampin_gp =      -9.5118      uniform     -20.0000      -2.0000     1
-ln_ampout_gp =      -9.0953      uniform     -20.0000      -2.0000    1
- ln_tau_gp =      -2.2131      uniform      -6.9000      -2.0000      1
 
+# GP timescales need thought - 
+# https://betanalpha.github.io/assets/case_studies/gp_part3/part3.html#4_adding_an_informative_prior_for_the_length_scale
+# long timescale wants to be ~ the full range - e.g 0.3 in phase
+# short timescale needs to be longer than bin size
+# This is made harder by george using an amplitude argument that scales the covariance directly, 
+# so ln_amp is really ln(amp**2)!
+# 1 bin is 0.0007 in phase, so shouldn't be less than 0.0014 or more than 0.015
+ln_ampin_gp =      -9.70746476       uniform     -20.00000000      -5.00000000           1
+ln_ampout_gp =     -9.46690746       uniform     -20.00000000      -5.00000000           1
+    tau_gp =       0.004486995   log_uniform     0.0021648888       0.1008242            1
 
          q =       0.1037      uniform       0.0300       0.5000      1
       dphi =       0.0392      uniform       0.0100       0.1000      1
