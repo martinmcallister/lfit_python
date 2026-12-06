@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lfit_python"
+version = "0.1.0"
+description = "Hierarchical MCMC fitting of cataclysmic variable eclipse lightcurves with lfit_rs"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Stuart Littlefair" }]
+dependencies = [
+    "astropy",
+    "configobj",
+    "corner",
+    "emcee>=3",
+    "george",
+    "h5py",
+    "lfit_rs>=0.4.0",
+    "matplotlib>=3.6",
+    "networkx",
+    "numpy",
+    "pandas",
+    "roche",
+    "scipy",
+    "seaborn",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+watch = ["bokeh>=3"]
+reddening = ["astroquery", "dustmaps", "sigfig"]
+dev = ["pytest"]
+
+[project.scripts]
+lfit-mcmcfit = "lfit_python.cli.mcmcfit:main"
+lfit-summary = "lfit_python.cli.summary:main"
+lfit-update-input = "lfit_python.cli.update_input:main"
+lfit-wdparams = "lfit_python.cli.wdparams:main"
+lfit-physparams = "lfit_python.cli.physparams:main"
+lfit-limbdark = "lfit_python.cli.limbdark:main"
+lfit-reddening = "lfit_python.cli.reddening:main"
+lfit-watch = "lfit_python.cli.watch:main"
+
+[project.urls]
+Homepage = "https://github.com/StuartLittlefair/lfit_python"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+lfit_python = ["data/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

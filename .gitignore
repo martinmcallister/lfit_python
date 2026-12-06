@@ -1,54 +1,47 @@
-*.ps
-*.pdf
-*.pyc
-**.ipynb
-*~
-data/**
-gp/**
-Results/**
-Chains/**
-*.dat
-.vscode
+# Python and packaging
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+*.ipynb
+.ipynb_checkpoints/
+
+# Editors and OS
+.vscode/
 .DS_Store
+*~
 
-!input.dat
-!Hamada/mr_hamada.dat
+# Your own data and input files (the examples and packaged tables are kept)
+*.dat
+!examples/*.dat
+!src/lfit_python/data/**/*.dat
+/data/
+/data_old*/
+/gp/
+/Results/
+/Chains/
 
-test_data
-!test_data/lightcurve/*
-!test_data/*.dat
-
-example.py
-Benchmarking.py
-chain_wd.txt
-fudgeChains.py
-gfit.in
-model.txt
-mp_test.py
-pickle.dump
-python_out.txt
-testBug.py
-
-email_details.json
-chain_prod.txt
-model_parameters.txt
-modparams.txt
+# Outputs of the lfit-* commands
+*.pdf
+*.ps
+Initial_figs/
+Final_figs/
+DEBUGGING/
+chain_prod.h5
+chain_wd.h5
+modparams.csv
+WDPARAMS.LOGS
 physicalparams.log
+physicalparams_summary.log
+physicalParams_corners.png
+
+# Old text-format chains
+chain_prod.txt
 chain_flat.txt
 chain_colnames.txt
-modparams.txt
 
-data_old**
-old_wdinput
-fit_sinePlusGP.py
-calc_weighted.py
-gaussian.py
-gaussian.log
-weighted_input_asassn14ag_av.txt
-weighted_input_asassn14ag_ind.txt
-weighted_input_phl1445_flick.txt
-weighted_sdss1507.txt
-mcmcfit_shared_edit.py
-mcmcfit_shared_flick.py
-
+# Credentials
+email_details.json
 sync_details.json

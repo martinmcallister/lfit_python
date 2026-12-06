@@ -1,18 +1,15 @@
 """
 Update an existing mcmcfit input file using the results of a
 previous chain.
+
+Usage: lfit-update-input mcmc_input.dat chain_prod.h5
 """
 
 import argparse
 
-import emcee
-import h5py
-import numpy as np
-import pandas as pd
+from ..chains import read_chain
 
-from utils import read_chain
-
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser()
 
     parser.add_argument(
@@ -33,7 +30,7 @@ if __name__ == "__main__":
     )
     parser.add_argument("input_file", help="mcmc input file")
     parser.add_argument("chain_file", help="chain output file")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     print("Reading in the chain")
     colkeys, df = read_chain(args.chain_file)
@@ -62,3 +59,7 @@ if __name__ == "__main__":
     with open(args.input_file, "w") as f:
         for line in mcmc_input:
             f.write(line)
+
+
+if __name__ == "__main__":
+    main()
