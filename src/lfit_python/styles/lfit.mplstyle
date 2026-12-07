@@ -1,0 +1,68 @@
+# lfit_python publication style.
+#
+# Matches the look of a two-column-width journal figure: Computer Modern
+# text at 8pt, outward ticks on the left and bottom only, no minor ticks
+# and thin lines. Load it with
+#
+#     plt.style.use("lfit_python.styles.lfit")
+#
+# It uses matplotlib's own Computer Modern fonts, so LaTeX is not needed.
+# Set text.usetex : True for LaTeX-rendered text (needs a LaTeX install).
+
+### FIGURE
+figure.figsize       : 7.0, 4.5       # inches; about a two-column text width
+figure.dpi           : 150
+figure.constrained_layout.use : False
+
+### FONT
+font.family          : serif
+font.serif           : cmr10, Computer Modern Roman, CMU Serif, DejaVu Serif
+font.size            : 8.0
+mathtext.fontset     : cm
+axes.formatter.use_mathtext : True    # cmr10 lacks a unicode minus sign
+axes.unicode_minus   : True
+
+### AXES
+axes.linewidth       : 0.8
+axes.labelsize       : 8.0
+axes.titlesize       : 8.0
+axes.labelpad        : 4.0
+axes.grid            : False
+axes.xmargin         : 0.0
+axes.ymargin         : 0.02
+
+### LINES
+lines.linewidth      : 1.0
+lines.markersize     : 5.0
+errorbar.capsize     : 0
+
+### TICKS
+xtick.labelsize      : 8.0
+ytick.labelsize      : 8.0
+xtick.direction      : out
+ytick.direction      : out
+xtick.top            : False
+xtick.bottom         : True
+ytick.left           : True
+ytick.right          : False
+xtick.minor.visible  : False
+ytick.minor.visible  : False
+xtick.major.size     : 3.5
+ytick.major.size     : 3.5
+xtick.major.width    : 0.8
+ytick.major.width    : 0.8
+
+### LEGEND
+legend.fontsize      : 6.5
+legend.frameon       : True
+legend.fancybox      : True
+legend.framealpha    : 0.8
+legend.edgecolor     : 0.8
+legend.borderpad     : 0.4
+legend.handlelength  : 1.8
+
+### SAVING
+savefig.dpi          : 300
+savefig.bbox         : tight
+savefig.pad_inches   : 0.02
+pdf.fonttype         : 42

@@ -10,6 +10,85 @@ import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 import seaborn
+from matplotlib.font_manager import FontProperties
+from matplotlib.ticker import MaxNLocator
+
+from .styles import STYLE
+
+# Lightcurve figure sizes in inches, named after the journal page layout they
+# fit. Widths are an MNRAS column (240pt) and the full text width (504pt).
+FIGSIZES = {
+    "one-column": (3.32, 4.0),
+    "two-column": (7.0, 5.5),
+}
+
+
+def parse_figsize(value):
+    """Turn a figure size into a (width, height) tuple in inches.
+
+    value may be a name from FIGSIZES ("one-column" or "two-column"), a
+    "WIDTH,HEIGHT" string, a (width, height) pair, or None (the style's
+    default size, which is the two-column one).
+    """
+    if value is None:
+        return None
+    if isinstance(value, str):
+        if value in FIGSIZES:
+            return FIGSIZES[value]
+        try:
+            width, height = (float(v) for v in value.split(","))
+        except ValueError:
+            raise ValueError(
+                "figsize must be one of {} or WIDTH,HEIGHT in inches, not {!r}".format(
+                    ", ".join(FIGSIZES), value
+                )
+            ) from None
+    else:
+        width, height = value
+    if width <= 0 or height <= 0:
+        raise ValueError("figsize must be positive, not {!r}".format(value))
+    return (float(width), float(height))
+
+
+class EdgePrunedLocator(MaxNLocator):
+    """A MaxNLocator that drops ticks too close to one edge of the axis.
+
+    Used where two panels share an edge (hspace=0): a tick label sitting on
+    that edge sticks out into the next panel and collides with its labels.
+    Ticks are dropped if their label would cross ``edge`` ("lower" or
+    "upper"), worked out from the tick label size and the axes height, so it
+    keeps working when the figure is resized or zoomed.
+    """
+
+    def __init__(self, edge, nbins="auto", labelsize=None, **kwargs):
+        if edge not in ("lower", "upper"):
+            raise ValueError("edge must be 'lower' or 'upper'")
+        self.edge = edge
+        if labelsize is None:
+            labelsize = plt.rcParams["ytick.labelsize"]
+        # in points; "small" and the like are resolved against font.size
+        self.labelsize = FontProperties(size=labelsize).get_size_in_points()
+        super().__init__(nbins=nbins, **kwargs)
+
+    def _edge_fraction(self):
+        """Half a tick label's height, as a fraction of the axes height."""
+        axis = self.axis
+        if axis is None or axis.axes is None:
+            return 0.05
+        ax = axis.axes
+        height_pts = ax.bbox.height * 72.0 / ax.figure.dpi
+        if height_pts <= 0:
+            return 0.05
+        # half the label height, plus a little breathing room
+        return 0.7 * self.labelsize / height_pts
+
+    def tick_values(self, vmin, vmax):
+        locs = super().tick_values(vmin, vmax)
+        lo, hi = min(vmin, vmax), max(vmin, vmax)
+        margin = self._edge_fraction() * (hi - lo)
+        if self.edge == "lower":
+            return locs[locs > lo + margin]
+        return locs[locs < hi - margin]
 
 
 def nxdraw(model):
@@ -111,14 +190,17 @@ def _hierarchy_pos(
 
 
 def plot_eclipse(
-    ecl_node, save=False, figsize=(11.0, 8.0), fname=None, save_dir=".", ext=".pdf"
+    ecl_node, save=False, figsize=None, fname=None, save_dir=".", ext=".pdf"
 ):
     """Create a plot of the eclipse's data.
 
     If save is True, a copy of the figure is saved.
 
     If fname is defined, save the figure with that filename. Otherwise,
-    infer one from the data filename
+    infer one from the data filename.
+
+    figsize is anything parse_figsize takes; it defaults to the size in the
+    lfit_python style sheet.
     """
     # Generate the lightcurve of the total, and the components.
     flx = ecl_node.cv.calcFlux(ecl_node.cv_parlist, ecl_node.lc.x, ecl_node.lc.w)
@@ -127,16 +209,11 @@ def plot_eclipse(
     BS_flx = ecl_node.cv.ys
     disc_flx = ecl_node.cv.yd
 
-    # print("This model has a chisq of {:.3f}".format(ecl_node.chisq()))
-
     # Start the plotting area
-    try:
-        plt.style.use("MNRAS_Style")
-    except OSError:
-        # The MNRAS style sheet is a personal matplotlib style; carry on
-        # with the defaults if it isn't installed.
-        pass
-    fig, axs = plt.subplots(2, sharex=True, figsize=figsize, height_ratios=(2, 1))
+    plt.style.use(STYLE)
+    fig, axs = plt.subplots(
+        2, sharex=True, figsize=parse_figsize(figsize), height_ratios=(2, 1)
+    )
 
     # Plot the data first. Also do errors
     axs[0].errorbar(
@@ -155,7 +232,7 @@ def plot_eclipse(
     axs[0].plot(ecl_node.lc.x, BS_flx, color="darkblue", label="BS")
     axs[0].plot(ecl_node.lc.x, disc_flx, color="brown", label="Disc")
     axs[0].plot(ecl_node.lc.x, flx, color="red")
-    axs[0].legend(fontsize="x-large")
+    axs[0].legend(loc="lower right")
 
     # Plot the errorbars
     axs[1].errorbar(
@@ -171,23 +248,20 @@ def plot_eclipse(
     # 0 residuals line, to guide the eye
     axs[1].axhline(0.0, linestyle="--", color="black", alpha=0.7, zorder=0)
 
-    # Labelling. Top one gets title, bottom one gets x label
-    title_text = "{} --- chisq: {:.1f} --- ln_like: {:.1f}".format(
-        ecl_node.lc.name, ecl_node.chisq(), ecl_node.ln_like()
-    )
-    # axs[0].set_title(title_text)
-    axs[0].set_ylabel("Flux (mJy)", fontsize="x-large")
-    axs[1].set_xlabel("Orbital Phase", fontsize="x-large")
-    axs[1].set_ylabel("Residual Flux (mJy)", fontsize="x-large")
+    # Labelling. Bottom one gets the x label
+    axs[0].set_ylabel("Flux (mJy)")
+    axs[1].set_xlabel("Orbital Phase")
+    axs[1].set_ylabel("Residuals (mJy)")
 
-    # increase the size of the tick labels
-    for ax in axs:
-        ax.tick_params(axis="both", which="major", labelsize="x-large")
-        ax.tick_params(axis="both", which="minor", labelsize="large")
+    # The panels touch, so keep tick labels away from the shared edge,
+    # where they would collide with the other panel's.
+    axs[0].yaxis.set_major_locator(EdgePrunedLocator("lower"))
+    axs[1].yaxis.set_major_locator(EdgePrunedLocator("upper", nbins=4))
 
-    # Arrange the figure on the page, and show it
+    # Arrange the figure on the page
     plt.tight_layout()
-    fig.subplots_adjust(wspace=0, hspace=0)
+    fig.subplots_adjust(hspace=0)
+    fig.align_ylabels(axs)
 
     if save:
         # Check that save_dir exists
@@ -214,7 +288,7 @@ def plot_eclipse(
 
 
 def plot_GP_eclipse(
-    ecl_node, save=False, figsize=(11.0, 8.0), fname=None, save_dir=".", ext=".pdf"
+    ecl_node, save=False, figsize=None, fname=None, save_dir=".", ext=".pdf"
 ):
     """Plot my data. Returns fig, ax
 
@@ -318,7 +392,7 @@ def thumbPlot(chain, labels, **kwargs):
         show_titles=True,
         title_fmt=".1e",
         label_kwargs=dict(fontsize=18),
-        **kwargs
+        **kwargs,
     )
     return fig
 

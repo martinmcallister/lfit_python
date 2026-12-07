@@ -131,7 +131,7 @@ Actually using the software is fairly easy. In essence,
 
 1. Write a configuration file defining the initial conditions, and parameters of the MCMC. The [examples](examples/) folder contains configuration files that are documented reasonably well, just change the relevant parameters.
 2. Run the fit with the input file: `lfit-mcmcfit mcmc_input.dat`
-3. Wait. The chain is written to `chain_prod.h5`, and a summary (figures in `Initial_figs/` and `Final_figs/`, results in `modparams.csv`) is made at the end. Re-make the summary with `lfit-summary chain_prod.h5 mcmc_input.dat`.
+3. Wait. The chain is written to `chain_prod.h5`, and a summary (figures in `Initial_figs/` and `Final_figs/`, results in `modparams.csv`) is made at the end. Re-make the summary with `lfit-summary chain_prod.h5 mcmc_input.dat`. The lightcurve figures are sized for a two-column-wide journal figure by default; pass `--figsize one-column` for a single column, or `--figsize WIDTH,HEIGHT` in inches.
 4. Fit the white dwarf fluxes with its relevant input file: `lfit-wdparams wdinput.dat`
 5. Use `lfit-limbdark LOGG E_LOGG TEFF E_TEFF` to calculate the limb darkening coefficient of this WD model
 6. Repeat steps 1-4 with the new value of limb darkening, until the value doesn't change. `lfit-update-input mcmc_input.dat chain_prod.h5` copies the chain medians into the input file as new starting values.

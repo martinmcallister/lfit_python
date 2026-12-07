@@ -118,7 +118,7 @@ def main(argv=None):
     # If we're not running the fit, plot our stuff.
     if not args.quiet:
         nxdraw(model)
-        plot_model(model, True, save=True, figsize=(11, 8), save_dir="Initial_figs/")
+        plot_model(model, True, save=True, save_dir="Initial_figs/")
     if not to_fit:
         return
 

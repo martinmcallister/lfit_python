@@ -67,31 +67,11 @@ def _skip_and_thin_walkers(df, colKeys, nskip, thin, automated):
     else:
         plt.show(block=False)
 
-    # Check that the user is sure about not thinning or skipping, in light of the chain size.
-    if not automated:
-        if nskip == 0:
-            nskip = input(
-                "You opted not to skip any data, are you still sure? (default 0)\n-> nskip: "
-            )
-            try:
-                nskip = int(nskip)
-            except ValueError:
-                nskip = 0
     data = df.loc[df["step"] >= nskip]
     print("First step is {}".format(steps.min()))
     ax.set_xlim(left=nskip + steps.min(), right=steps.max())
     fig.canvas.draw_idle()
 
-    if not automated:
-        if thin == 1:
-            print("Thinning omits every Nth step of the chain.")
-            thin = input(
-                "You opted not to thin the data, are you sure? (defaults to no thinning)\n-> thin: "
-            )
-            try:
-                thin = int(thin)
-            except ValueError:
-                thin = 1
     if thin > 1:
         data = data.loc[data.step % thin == 0]
 
@@ -114,6 +94,7 @@ def fit_summary(
     thin=1,
     automated=False,
     corners=True,
+    figsize=None,
 ):
     """Takes the chain file made by mcmcfit.py and summarises the initial
     and final conditions. Uses the input filename normally supplied to
@@ -135,6 +116,10 @@ def fit_summary(
         saved to file.
       corners: bool
         If this is True, create and save corner plots of each eclipse's params
+      figsize: str or (float, float), optional
+        Size of the lightcurve figures: "one-column", "two-column", a
+        "WIDTH,HEIGHT" string or a (width, height) pair, in inches. Defaults
+        to the two-column size.
     """
 
     # Retrieve some info from the input dict.
@@ -222,7 +207,7 @@ def fit_summary(
         print("Initial conditions being plotted now...")
 
     plot_model(
-        model, not automated, save=True, figsize=(11, 8), save_dir="Initial_figs/"
+        model, not automated, save=True, figsize=figsize, save_dir="Initial_figs/"
     )
 
     # # # # # # # # # # # # # # # # #
@@ -251,7 +236,7 @@ def fit_summary(
         print("Final conditions being plotted now...")
         input("> ")
 
-    plot_model(model, not automated, save=True, figsize=(11, 8), save_dir="Final_figs/")
+    plot_model(model, not automated, save=True, figsize=figsize, save_dir="Final_figs/")
 
     if corners:
         # Corner plots. Collect the eclipses.
