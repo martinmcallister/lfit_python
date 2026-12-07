@@ -9,9 +9,9 @@ import corner
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
-import seaborn
 from matplotlib.font_manager import FontProperties
 from matplotlib.ticker import MaxNLocator
+from matplotlib.transforms import blended_transform_factory
 
 from .styles import STYLE
 
@@ -22,16 +22,21 @@ FIGSIZES = {
     "two-column": (7.0, 5.5),
 }
 
+# Width of the square corner plots, in inches. It is wider than the page, so
+# the figure is shrunk to fit and the text ends up smaller than 8pt: corners
+# with many parameters need that to stay legible.
+CORNER_WIDTH = 11.0
+
 
 def parse_figsize(value):
     """Turn a figure size into a (width, height) tuple in inches.
 
     value may be a name from FIGSIZES ("one-column" or "two-column"), a
-    "WIDTH,HEIGHT" string, a (width, height) pair, or None (the style's
-    default size, which is the two-column one).
+    "WIDTH,HEIGHT" string, a (width, height) pair, or None (the two-column
+    size).
     """
     if value is None:
-        return None
+        return FIGSIZES["two-column"]
     if isinstance(value, str):
         if value in FIGSIZES:
             return FIGSIZES[value]
@@ -53,17 +58,20 @@ def parse_figsize(value):
 class EdgePrunedLocator(MaxNLocator):
     """A MaxNLocator that drops ticks too close to one edge of the axis.
 
-    Used where two panels share an edge (hspace=0): a tick label sitting on
-    that edge sticks out into the next panel and collides with its labels.
-    Ticks are dropped if their label would cross ``edge`` ("lower" or
-    "upper"), worked out from the tick label size and the axes height, so it
-    keeps working when the figure is resized or zoomed.
+    Used where panels share an edge: a tick label sitting on that edge sticks
+    out into the next panel and collides with its labels. Ticks are dropped
+    if they are within ``extent`` label sizes of ``edge`` ("lower", "upper"
+    or "both"). That distance is worked out from the tick label size and the
+    size of the axes, so it keeps working when the figure is resized or
+    zoomed. The default extent suits labels written along the edge; rotated
+    labels reach further, so they need a larger one.
     """
 
-    def __init__(self, edge, nbins="auto", labelsize=None, **kwargs):
-        if edge not in ("lower", "upper"):
-            raise ValueError("edge must be 'lower' or 'upper'")
+    def __init__(self, edge, nbins="auto", labelsize=None, extent=0.7, **kwargs):
+        if edge not in ("lower", "upper", "both"):
+            raise ValueError("edge must be 'lower', 'upper' or 'both'")
         self.edge = edge
+        self.extent = extent
         if labelsize is None:
             labelsize = plt.rcParams["ytick.labelsize"]
         # in points; "small" and the like are resolved against font.size
@@ -71,24 +79,26 @@ class EdgePrunedLocator(MaxNLocator):
         super().__init__(nbins=nbins, **kwargs)
 
     def _edge_fraction(self):
-        """Half a tick label's height, as a fraction of the axes height."""
+        """The no-tick zone at an edge, as a fraction of the axes' length."""
         axis = self.axis
         if axis is None or axis.axes is None:
             return 0.05
         ax = axis.axes
-        height_pts = ax.bbox.height * 72.0 / ax.figure.dpi
-        if height_pts <= 0:
+        length = ax.bbox.width if axis.axis_name == "x" else ax.bbox.height
+        length_pts = length * 72.0 / ax.figure.dpi
+        if length_pts <= 0:
             return 0.05
-        # half the label height, plus a little breathing room
-        return 0.7 * self.labelsize / height_pts
+        return self.extent * self.labelsize / length_pts
 
     def tick_values(self, vmin, vmax):
         locs = super().tick_values(vmin, vmax)
         lo, hi = min(vmin, vmax), max(vmin, vmax)
         margin = self._edge_fraction() * (hi - lo)
-        if self.edge == "lower":
-            return locs[locs > lo + margin]
-        return locs[locs < hi - margin]
+        if self.edge in ("lower", "both"):
+            locs = locs[locs > lo + margin]
+        if self.edge in ("upper", "both"):
+            locs = locs[locs < hi - margin]
+        return locs
 
 
 def nxdraw(model):
@@ -199,8 +209,8 @@ def plot_eclipse(
     If fname is defined, save the figure with that filename. Otherwise,
     infer one from the data filename.
 
-    figsize is anything parse_figsize takes; it defaults to the size in the
-    lfit_python style sheet.
+    figsize is anything parse_figsize takes; it defaults to the two-column
+    size.
     """
     # Generate the lightcurve of the total, and the components.
     flx = ecl_node.cv.calcFlux(ecl_node.cv_parlist, ecl_node.lc.x, ecl_node.lc.w)
@@ -381,20 +391,132 @@ def plot_model(model, show, *args, **kwargs):
         del ax
 
 
-def thumbPlot(chain, labels, **kwargs):
-    seaborn.set(style="ticks")
-    seaborn.set_style({"xtick.direction": "in", "ytick.direction": "in"})
-    fig = corner.corner(
-        chain,
-        labels=labels,
+def thumbPlot(chain, labels, width=None, **kwargs):
+    """Corner plot of an MCMC chain, in the lfit_python style.
+
+    The figure is square and ``width`` inches across, CORNER_WIDTH by
+    default. Text keeps the style's size where the panels have room for it,
+    and shrinks down to 5pt when there are many parameters. The value of each
+    parameter is shown above its histogram only if the panels are at least
+    an inch across, since it doesn't fit in smaller ones. Other keyword
+    arguments are passed to corner.corner.
+    """
+    plt.style.use(STYLE)
+    if width is None:
+        width = CORNER_WIDTH
+    nparams = np.shape(chain)[1]
+
+    # Margins in inches, and the gap between panels as a fraction of a panel
+    left_bottom, top_right, gap = 0.7, 0.3, 0.05
+    panel = (width - left_bottom - top_right) / (nparams + (nparams - 1) * gap)
+    fontsize = float(np.clip(16.0 * panel, 5.0, plt.rcParams["font.size"]))
+
+    options = dict(
         bins=30,
         quantiles=[0.16, 0.5, 0.84],
-        show_titles=True,
-        title_fmt=".1e",
-        label_kwargs=dict(fontsize=18),
-        **kwargs,
+        show_titles=panel >= 1.0,
+        title_fmt=".3g",
+        max_n_ticks=3,
+        use_math_text=True,
+        label_kwargs=dict(fontsize=fontsize),
+        title_kwargs=dict(fontsize=fontsize),
     )
+    options.update(kwargs)
+
+    fig = plt.figure(figsize=(width, width))
+    with plt.rc_context(
+        {"xtick.labelsize": fontsize, "ytick.labelsize": fontsize}
+    ):
+        corner.corner(
+            chain, labels=[_math_label(lab) for lab in labels], fig=fig, **options
+        )
+
+    # Keep tick labels clear of the neighbouring panels' (corner's own
+    # locators only drop the lowest tick). Ask for one more tick than corner
+    # would, since some of them are dropped at the edges.
+    if options["max_n_ticks"] > 0:
+        axes = np.array(fig.axes).reshape(nparams, nparams)
+        for i in range(nparams):
+            for j in range(i + 1):
+                axs = [axes[i, j].xaxis] + ([axes[i, j].yaxis] if j < i else [])
+                for axis in axs:
+                    if axis.get_scale() == "linear":
+                        axis.set_major_locator(
+                            EdgePrunedLocator(
+                                "both",
+                                nbins=options["max_n_ticks"] + 1,
+                                labelsize=fontsize,
+                                extent=0.8,
+                            )
+                        )
+
+    # corner sizes its margins for 2in panels; set them for this figure
+    fig.subplots_adjust(
+        left=left_bottom / width,
+        bottom=left_bottom / width,
+        right=1 - top_right / width,
+        top=1 - top_right / width,
+        wspace=gap,
+        hspace=gap,
+    )
+    _place_corner_labels(fig, nparams)
     return fig
+
+
+def _math_label(label):
+    """Write a parameter name like "wdFlux_0" as wdFlux with a subscript 0.
+
+    The style's Computer Modern font has no underscore glyph, so a bare
+    underscore would come out as a dot accent. Names with no underscore, or
+    that are already mathtext, are returned unchanged.
+    """
+    if "_" not in label or "$" in label:
+        return label
+    name, sub = label.split("_", 1)
+    return r"$\mathrm{%s}_\mathrm{%s}$" % (name, sub.replace("_", r"\_"))
+
+
+def _place_corner_labels(fig, nparams, pad=3.0):
+    """Put the axis labels of a corner plot just clear of the tick labels.
+
+    corner places them a fixed fraction of a panel away from the axes, which
+    collides with the tick labels when the panels are small. Each row and
+    column of labels is lined up, ``pad`` points beyond the furthest tick
+    label.
+    """
+    axes = np.array(fig.axes).reshape(nparams, nparams)
+    renderer = fig.canvas.get_renderer()
+    pad_px = pad * fig.dpi / 72.0
+
+    def extents(ticklabels):
+        return [
+            t.get_window_extent(renderer)
+            for t in ticklabels
+            if t.get_visible() and t.get_text()
+        ]
+
+    # Hang each rotated tick label off the right end, so labels sit side by
+    # side instead of overlapping
+    for ax in axes[-1]:
+        for t in ax.get_xticklabels():
+            t.set_horizontalalignment("right")
+            t.set_rotation_mode("anchor")
+
+    bottom_row = [ax for ax in axes[-1] if ax.get_xlabel()]
+    boxes = [b for ax in bottom_row for b in extents(ax.get_xticklabels())]
+    if boxes:
+        y = (min(b.y0 for b in boxes) - pad_px) / fig.bbox.height
+        for ax in bottom_row:
+            transform = blended_transform_factory(ax.transAxes, fig.transFigure)
+            ax.xaxis.set_label_coords(0.5, y, transform=transform)
+
+    left_column = [ax for ax in axes[:, 0] if ax.get_ylabel()]
+    boxes = [b for ax in left_column for b in extents(ax.get_yticklabels())]
+    if boxes:
+        x = (min(b.x0 for b in boxes) - pad_px) / fig.bbox.width
+        for ax in left_column:
+            transform = blended_transform_factory(fig.transFigure, ax.transAxes)
+            ax.yaxis.set_label_coords(x, 0.5, transform=transform)
 
 
 def plot_pocomc_run(results, fname):
