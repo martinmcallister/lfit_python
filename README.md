@@ -149,6 +149,7 @@ The sampler's state is saved to `pocomc_states/` every two iterations (`--save-e
 Other tools:
 
 - `lfit-watch [mcmc_input.dat]` opens a bokeh app to inspect the model and adjust starting parameters (needs `pip install -e ".[watch]"`).
+- `lfit-cvview [mcmc_input.dat]` opens a bokeh app showing the CV model as seen from Earth, with sliders for the model parameters and orbital phase, and the model lightcurve below it. The sliders start from the input file's values and span its priors, or start from typical values without one (needs `pip install -e ".[watch]"`).
 - `lfit-reddening TARGET` looks up the Gaia parallax and E(B-V) towards a target (needs `pip install -e ".[reddening]"`).
 
 Every command takes `--help`.
@@ -181,6 +182,8 @@ src/lfit_python/
   physical_params.py  WD mass-radius relations, system parameters
   limbdark.py         limb darkening coefficients
   watch_app.py        bokeh app behind lfit-watch
+  cv_scene.py         CV model geometry projected onto the sky
+  cvview_app.py       bokeh app behind lfit-cvview
   cli/                the lfit-* commands
   data/               packaged model tables
 examples/             example input files and lightcurves

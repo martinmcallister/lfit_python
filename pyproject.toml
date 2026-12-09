@@ -43,6 +43,7 @@ lfit-physparams = "lfit_python.cli.physparams:main"
 lfit-limbdark = "lfit_python.cli.limbdark:main"
 lfit-reddening = "lfit_python.cli.reddening:main"
 lfit-watch = "lfit_python.cli.watch:main"
+lfit-cvview = "lfit_python.cli.cvview:main"
 
 [project.urls]
 Homepage = "https://github.com/StuartLittlefair/lfit_python"

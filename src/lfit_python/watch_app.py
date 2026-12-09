@@ -484,8 +484,9 @@ if __name__ == "__main__":
     print("This app must be run within a bokeh server:")
     print("  lfit-watch mcmc_input.dat")
     print("Stopping!")
-else:
-    # bokeh passes `--args` through in sys.argv
+elif __name__.startswith("bokeh_app_"):
+    # bokeh runs this file as a module named bokeh_app_<id>, and passes
+    # `--args` through in sys.argv. Other apps import it for its helpers.
     args = parse_args(sys.argv[1:])
     if args.verbose:
         log.setLevel(logging.DEBUG)

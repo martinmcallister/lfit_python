@@ -19,6 +19,7 @@ CLI_MODULES = [
     "physparams",
     "limbdark",
     "watch",
+    "cvview",
 ]
 
 
